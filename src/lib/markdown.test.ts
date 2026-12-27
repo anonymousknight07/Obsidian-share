@@ -1,13 +1,37 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { stripComments } from './comments';
+import { cleanDrawing, drawNote } from './drawings';
 import { renderNote, splitProperties } from './markdown';
+
+// Mermaid measures text on a canvas, which jsdom does not have. It then uses its own font tables.
+vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 
 const dom = (source: string) => {
   const el = document.createElement('div');
   el.innerHTML = renderNote(source).html;
   return el;
 };
+
+/** The note after its maths and diagrams are drawn. */
+const drawn = async (source: string) => {
+  const el = dom(source);
+  await drawNote(el);
+  return el;
+};
+const mermaid = (source: string) => `\`\`\`mermaid\n${source}\n\`\`\``;
+
+/** Drawings may have styles and links, but nothing that runs, loads or covers the page. */
+function expectInert(el: ParentNode) {
+  expect(el.querySelector('script, iframe, img, image, foreignObject, style, form, input, animate, set, use')).toBeNull();
+  for (const node of el.querySelectorAll('*')) {
+    for (const { name, value } of node.attributes) {
+      expect(name).not.toMatch(/^on|^src|^xlink/i);
+      expect(value).not.toMatch(/javascript:|data:|url\((?!#)|fixed/i);
+      if (name !== 'href' && name !== 'xmlns') expect(value).not.toContain('//');
+    }
+  }
+}
 
 describe('notes from strangers', () => {
   it.each([
@@ -31,6 +55,65 @@ describe('notes from strangers', () => {
         expect(value).not.toMatch(/^javascript:/i);
       }
     }
+  });
+
+  it.each([
+    ['a javascript: link', '$\\href{javascript:alert(1)}{x}$'],
+    ['a tracking image', '$$\\includegraphics{https://example.com/x.png}$$'],
+    ['a page-covering style', '$\\htmlStyle{position:fixed;inset:0}{x}$'],
+    ['an event handler', '$\\htmlData{x=1 onclick=alert(1)}{x}$'],
+    ['a class or id of the page', '$\\htmlClass{no-print}{x} \\htmlId{root}{x}$'],
+    ['HTML in text', '$\\text{<img src=x onerror=alert(1)>}$'],
+    ['CSS in a colour', '$\\textcolor{red;background:url(https://example.com/x)}{x}$'],
+    ['HTML around the source', '<code class="math">$x<img src=x onerror=alert(1)>$</code>'],
+  ])('cannot use maths for %s', async (_, source) => {
+    const el = await drawn(source);
+    expectInert(el);
+    expect(el.querySelector('a, .no-print, #root')).toBeNull();
+    // It shows its source, or for HTML and colours, the maths without them.
+    expect(el.textContent).toMatch(/^\$.*\$\s*$|x/);
+  });
+
+  it('cannot hang or flood the page with maths', async () => {
+    expect((await drawn('$$\\def\\x{\\x\\x}\\x$$')).querySelector('.katex')).toBeNull();
+    const rule = (await drawn('$\\rule{99999em}{99999em}$')).querySelector<HTMLElement>('.katex-rule')!;
+    expect(parseFloat(rule.style.borderTopWidth)).toBeLessThanOrEqual(50);
+  });
+
+  it.each([
+    ['a javascript: link', 'flowchart LR\n  A --> B\n  click A "javascript:alert(1)"'],
+    ['a callback', 'flowchart LR\n  A --> B\n  click A call alert(1)'],
+    ['HTML in a label', 'flowchart LR\n  A["<img src=x onerror=alert(1)><script>alert(1)</script>"] --> B'],
+    ['a looser security level', '%%{init: {"securityLevel": "loose", "flowchart": {"htmlLabels": true}}}%%\nflowchart LR\n  A["<iframe src=x></iframe>"] --> B\n  click A call alert(1)'],
+    ['styles of its own', '%%{init: {"themeCSS": "* { background: url(https://example.com/x) }"}}%%\nflowchart LR\n  A --> B'],
+    ['a tracking address in a colour', 'flowchart LR\n  A --> B\n  style A fill:url(https://example.com/x)'],
+    ['a tracking image', 'flowchart LR\n  A@{ img: "https://example.com/x.png", label: "x" } --> B'],
+    ['a script in a sequence menu', 'sequenceDiagram\n  participant A\n  link A: x @ javascript:alert(1)\n  A->>A: <b onclick=alert(1)>hi</b>'],
+  ])('cannot use a diagram for %s', async (_, source) => {
+    expectInert(await drawn(mermaid(source)));
+  });
+
+  it('cannot get code through the drawing sanitizer, even if a library lets it out', () => {
+    const el = document.createElement('div');
+    el.append(cleanDrawing(`<svg viewBox="0 0 9 9" onload="alert(1)" style="background:url(//example.com/x)">
+      <script>alert(1)</script><style>@import "//example.com/x"</style>
+      <foreignObject><img src="x" onerror="alert(1)"><form><input></form></foreignObject>
+      <image href="https://example.com/x.png"/><use href="https://example.com/x.svg#a"/>
+      <a href="javascript:alert(1)"><animate attributeName="href" to="javascript:alert(1)"/><text>x</text></a>
+      <a xlink:href="javascript:alert(1)"><text>y</text></a>
+      <rect fill="url(https://example.com/x)" filter="u\\72l(//example.com/x)" onclick="alert(1)"/>
+      <rect class="kept" fill="url(#fade)"/></svg>`));
+    expectInert(el);
+    expect(el.querySelectorAll('a[href]')).toHaveLength(0);
+    expect(el.querySelector('.kept')?.getAttribute('fill')).toBe('url(#fade)');
+  });
+
+  it('get only safe links in diagrams, which open in a new tab', async () => {
+    const el = await drawn(mermaid('flowchart LR\n  A --> B\n  click A "https://example.com"\n  click B "/app/"'));
+    const links = [...el.querySelectorAll('.on-light a')];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['https://example.com', null]);
+    expect(links[0].getAttribute('target')).toBe('_blank');
+    expect(links[0].getAttribute('rel')).toBe('noopener noreferrer');
   });
 });
 
@@ -88,6 +171,85 @@ describe('Obsidian syntax', () => {
     const img = dom('![A cat|300](https://example.com/c.png)').querySelector('img');
     expect(img?.alt).toBe('A cat');
     expect(img?.getAttribute('width')).toBe('300');
+  });
+});
+
+describe('maths', () => {
+  const sources = (note: string) => [...dom(note).querySelectorAll('.math')].map((el) => el.textContent);
+
+  it('is found inline and in blocks', () => {
+    expect(sources('Where $x^2$ and $a$, $b$.')).toEqual(['$x^2$', '$a$', '$b$']);
+    expect(sources('Then\n$$\na \\\\ b\n\nc\n$$\nand')).toEqual(['$$\na \\\\ b\n\nc\n$$']);
+    expect(sources('$$x$$\n\nwords $$y$$ words')).toEqual(['$$x$$', '$$y$$']);
+    expect(sources('> [!note] $t$\n> $$\n> x\n> $$\n\n- $$\n  y\n  $$\n\n| $c$ |\n| --- |\n| $d$ |')).toEqual(['$t$', '$$\nx\n$$', '$$\ny\n$$', '$c$', '$d$']);
+  });
+
+  it('keeps Markdown marks inside a formula, and works inside bold and italics', () => {
+    expect(sources('$a_1 * b_2 * c$ and $[[x]] ==y==$')).toEqual(['$a_1 * b_2 * c$', '$[[x]] ==y==$']);
+    const el = dom('_where $x_{1}$ is_ and **so $y**2$ too**');
+    expect(el.querySelector('em')?.textContent).toBe('where $x_{1}$ is');
+    expect(el.querySelector('strong')?.textContent).toBe('so $y**2$ too');
+  });
+
+  it.each([
+    '$5 and $10',
+    'between $5-$10, or $1,000 to $2,000',
+    'US$5, then $ 6 $ more',
+    'It costs $5.',
+    'It costs \\$5 or 6\\$ each',
+    'Open $$ and never closed',
+  ])('is not seen in "%s"', (text) => {
+    expect(sources(text)).toEqual([]);
+    expect(dom(text).textContent?.trim()).toBe(text.replace(/\\/g, ''));
+  });
+
+  it('is not seen in code', () => {
+    expect(sources('`$x$` and $5 for `code$`')).toEqual([]);
+    expect(sources('```\n$x$\n$$\ny\n$$\n```\n\n    $z$')).toEqual([]);
+    expect(sources('$$ open\n\n```\n$$\n```')).toEqual([]);
+  });
+
+  it('is drawn, inline or on its own line', async () => {
+    const el = await drawn('Where $x^2$ is\n\n$$\n\\frac{1}{2}\n$$');
+    expect(el.querySelectorAll('.katex')).toHaveLength(2);
+    expect(el.querySelectorAll('.katex-display')).toHaveLength(1);
+    expect(el.querySelector('p > .katex math msup')?.textContent).toBe('x2');
+    expect(el.querySelector('.math')).toBeNull();
+    expect(el.textContent).not.toContain('frac');
+  });
+
+  it('shares \\newcommand between formulas of one note, and not with the next note', async () => {
+    expect((await drawn('$$\\newcommand{\\half}{\\frac{1}{2}}$$\n\n$\\half$')).querySelector('mfrac')).not.toBeNull();
+    expect((await drawn('$\\half$')).querySelector('.math')?.textContent).toBe('$\\half$');
+  });
+
+  it('shows its source when it is invalid, without breaking the rest', async () => {
+    const el = await drawn('$\\frac{1$ then $y$');
+    expect(el.querySelector('.math')?.textContent).toBe('$\\frac{1$');
+    expect(el.querySelectorAll('.katex')).toHaveLength(1);
+  });
+});
+
+describe('diagrams', () => {
+  it('are drawn once for light and once for dark, whatever theme the note asks for', async () => {
+    const el = await drawn(mermaid('%%{init: {"theme": "dark"}}%%\nflowchart LR\n  A[Pack] --> B[Move]'));
+    const [light, dark] = el.querySelectorAll<SVGElement>('.diagram > svg');
+    expect([light.classList.contains('on-light'), dark.classList.contains('on-dark')]).toEqual([true, true]);
+    expect(light.textContent).toBe('PackMove');
+    expect(light.id).not.toBe(dark.id);
+    expect(light.style.cssText).not.toBe(dark.style.cssText);
+    const plain = await drawn(mermaid('flowchart LR\n  A[Pack] --> B[Move]'));
+    expect(plain.querySelector<SVGElement>('.on-light')!.style.cssText).toBe(light.style.cssText);
+  });
+
+  it('show their source when they are invalid, without breaking the rest', async () => {
+    const el = await drawn(`${mermaid('flowchart LR\n  A --')}\n\n${mermaid('not a <diagram>')}\n\n${mermaid('pie\n  "a": 1')}`);
+    expect([...el.querySelectorAll('pre.mermaid')].map((pre) => pre.textContent)).toEqual(['flowchart LR\n  A --', 'not a <diagram>']);
+    expect(el.querySelectorAll('.diagram')).toHaveLength(1);
+  });
+
+  it('leave other code blocks alone', async () => {
+    expect((await drawn('```js\nflowchart\n```')).querySelector('pre code')?.textContent).toBe('flowchart');
   });
 });
 

@@ -1,13 +1,13 @@
 import DOMPurify from 'dompurify';
 import hljs from 'highlight.js/lib/common';
-import { Marked, type TokenizerAndRendererExtension, type Tokens } from 'marked';
+import { Marked, Tokenizer, type TokenizerAndRendererExtension, type Tokens } from 'marked';
 import markedFootnote from 'marked-footnote';
 import { stripComments } from './comments';
 import { cleanPath, isWebAddress, keyOf, nameOf } from './embeds';
 import { unpackImages, type ImageData } from './images';
 
 export interface RenderedNote {
-  /** Sanitized, safe to put in the page. */
+  /** Sanitized, safe to put in the page. Maths and diagrams are still source: see drawNote(). */
   html: string;
   /** Embedded files and notes that a link cannot carry. */
   missing: string[];
@@ -98,6 +98,37 @@ const tag: TokenizerAndRendererExtension = {
   renderer: (token) => `<span class="tag">${escapeHtml(token.raw)}</span>`,
 };
 
+// Maths leaves here as its source. drawNote() in drawings.ts draws it where the note is shown.
+// As in Obsidian, no space inside the dollars and no digit after them, so "$5 and $10" is
+// money. A backtick ends the search, because code comes first.
+const INLINE_MATHS = /\$\$(?:\\[^]|\$(?!\$)|[^\\$`])+\$\$|\$(?![\s$])(?:\\.|[^\\$\n`])*(?:\\.|[^\\$\s`])\$(?!\d)/g;
+const OPENS_WITH_MATHS = new RegExp(`^(?:${INLINE_MATHS.source})`);
+
+const inlineMaths: TokenizerAndRendererExtension = {
+  name: 'inlineMaths',
+  level: 'inline',
+  start: (src) => src.indexOf('$'),
+  tokenizer(src) {
+    const match = OPENS_WITH_MATHS.exec(src);
+    return match ? { type: 'inlineMaths', raw: match[0] } : undefined;
+  },
+  renderer: (token) => `<code class="math">${escapeHtml(token.raw)}</code>`,
+};
+
+const blockMaths: TokenizerAndRendererExtension = {
+  name: 'blockMaths',
+  level: 'block',
+  start(src) {
+    const at = src.search(/\n {0,3}\$\$/);
+    return at < 0 ? -1 : at + 1;
+  },
+  tokenizer(src) {
+    const match = /^ {0,3}(\$\$(?:\\[^]|\$(?!\$)|(?!```)[^\\$])+\$\$)[ \t]*(?:\n|$)/.exec(src);
+    return match ? { type: 'blockMaths', raw: match[0], text: match[1] } : undefined;
+  },
+  renderer: (token) => `<pre class="math"><code>${escapeHtml(token.text)}</code></pre>\n`,
+};
+
 const CALLOUT_TONES: Record<string, string> = {
   abstract: 'info', summary: 'info', tldr: 'info', info: 'info', todo: 'info', note: 'info',
   tip: 'good', hint: 'good', important: 'good', success: 'good', check: 'good', done: 'good',
@@ -110,6 +141,13 @@ const marked = new Marked(
   {
     gfm: true,
     breaks: true, // Obsidian keeps single line breaks unless "Strict line breaks" is on.
+    tokenizer: {
+      emStrong(src, maskedSrc, prevChar) {
+        // The _ in $x_{1}$ must not end _italics_ around it.
+        const masked = maskedSrc.replace(INLINE_MATHS, (source) => 'a'.repeat(source.length));
+        return Tokenizer.prototype.emStrong.call(this, src, masked, prevChar);
+      },
+    },
     renderer: {
       heading(text, level, raw) {
         const slug = slugify(raw);
@@ -119,6 +157,7 @@ const marked = new Marked(
       },
       code(code, info) {
         const lang = info?.match(/^\S+/)?.[0] ?? '';
+        if (lang === 'mermaid') return `<pre class="mermaid"><code>${escapeHtml(code)}</code></pre>\n`;
         const body = hljs.getLanguage(lang) ? hljs.highlight(code, { language: lang }).value : escapeHtml(code);
         return `<pre><code>${body}</code></pre>\n`;
       },
@@ -140,7 +179,7 @@ const marked = new Marked(
     },
   },
   markedFootnote(),
-  { extensions: [wikilink, highlight, tag] },
+  { extensions: [blockMaths, inlineMaths, wikilink, highlight, tag] },
 );
 
 /** Splits off the "Properties" block at the top of a note. Reads the simple YAML that Obsidian writes. */

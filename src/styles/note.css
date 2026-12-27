@@ -16,7 +16,8 @@
   font-size: 1.0625rem;
   line-height: 1.6;
   overflow-wrap: break-word;
-  contain: layout; /* nothing inside a note can cover the rest of the page */
+  contain: layout paint; /* nothing inside a note can cover the rest of the page */
+  overflow-clip-margin: 1em;
 }
 @media screen and (prefers-color-scheme: dark) {
   .note:not(.paper) {
@@ -36,7 +37,7 @@
 }
 .note > :first-child { margin-top: 0; }
 .note > :last-child { margin-bottom: 0; }
-.note p, .note ul, .note ol, .note dl, .note pre, .note table, .note blockquote, .note .callout { margin: 0 0 1em; }
+.note p, .note ul, .note ol, .note dl, .note pre, .note table, .note blockquote, .note .callout, .note .diagram, .note .katex-display { margin: 0 0 1em; }
 .note h1, .note h2, .note h3, .note h4, .note h5, .note h6 { margin: 1.6em 0 0.5em; font-weight: 700; line-height: 1.2; text-wrap: balance; }
 .note h1 { font-size: 1.9em; }
 .note h2 { font-size: 1.45em; }
@@ -78,13 +79,24 @@
 .note .callout-body > :last-child { margin-bottom: 0; }
 .note .footnotes { margin-top: 2.5em; padding-top: 1em; border-top: 1px solid var(--rule); color: var(--soft); font-size: 0.9em; }
 .note .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.note .katex-display { padding: 0.25em 0; overflow: auto hidden; }
+.note .diagram { overflow-x: auto; }
+.note .diagram svg { display: block; height: auto; margin: 0 auto; }
+.note .diagram .on-dark { display: none; }
+@media screen and (prefers-color-scheme: dark) {
+  .note:not(.paper) .diagram .on-light { display: none; }
+  .note:not(.paper) .diagram .on-dark { display: block; }
+  .note .diagram .on-dark * { mix-blend-mode: normal !important; } /* Mermaid darkens overlaps, which hides them here */
+}
 .note .hljs-comment, .note .hljs-quote { color: var(--soft); }
 .note .hljs-keyword, .note .hljs-literal, .note .hljs-number, .note .hljs-deletion { color: var(--code-red); }
 .note .hljs-string, .note .hljs-regexp, .note .hljs-addition, .note .hljs-attr { color: var(--code-green); }
 .note .hljs-title, .note .hljs-built_in, .note .hljs-type, .note .hljs-name, .note .hljs-section, .note .hljs-variable { color: var(--code-blue); }
 @media print {
   .note { contain: none; font-size: 11pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .note pre, .note .callout, .note img, .note tr { break-inside: avoid; }
+  .note pre, .note .callout, .note img, .note tr, .note .diagram, .note .katex-display { break-inside: avoid; }
   .note pre { white-space: pre-wrap; }
+  .note .diagram, .note .katex-display { overflow: visible; }
+  .note .diagram svg { min-width: 0 !important; max-height: 95vh; }
   .note h1, .note h2, .note h3, .note h4 { break-after: avoid; }
 }

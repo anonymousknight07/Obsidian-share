@@ -1,4 +1,5 @@
-import { useMemo, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, type MouseEvent } from 'react';
+import { drawNote } from '../lib/drawings';
 import { renderNote, slugify } from '../lib/markdown';
 
 /** Jumps to a heading or footnote without touching the address, because the address is the note. */
@@ -18,5 +19,9 @@ function followInside(event: MouseEvent<HTMLElement>) {
 
 export function NoteView({ text }: { text: string }) {
   const html = useMemo(() => renderNote(text).html, [text]);
-  return <article className="note" onClick={followInside} dangerouslySetInnerHTML={{ __html: html }} />;
+  const article = useRef<HTMLElement>(null);
+  useEffect(() => {
+    drawNote(article.current!);
+  }, [html]);
+  return <article ref={article} className="note" onClick={followInside} dangerouslySetInnerHTML={{ __html: html }} />;
 }

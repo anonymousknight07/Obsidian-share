@@ -1,4 +1,5 @@
 import noteCss from '../styles/note.css?inline';
+import { drawNote } from './drawings';
 import { inlineImages } from './images';
 import type { Note } from './link';
 import { renderNote } from './markdown';
@@ -31,7 +32,11 @@ export function downloadMarkdown(note: Note) {
   save(new Blob([inlineImages(note.text)], { type: 'text/markdown' }), `${fileName(note)}.md`);
 }
 
-export function noteAsPage(note: Note): string {
+export async function noteAsPage(note: Note): Promise<string> {
+  const page = document.createElement('template'); // unlike a <div>, it loads no images
+  page.innerHTML = noteHtml(note);
+  await drawNote(page.content);
+  const mathsCss = page.content.querySelector('.katex') ? await (await import('./maths')).portableStyles() : '';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -44,17 +49,18 @@ body { max-width: 44rem; margin: 3rem auto; padding: 0 1.25rem; font-family: sys
 @media screen and (prefers-color-scheme: dark) { html { background: #1e1036; } }
 @media print { body { max-width: none; margin: 0; padding: 0; background: none; } }
 ${noteCss}
+${mathsCss}
 </style>
 </head>
 <body class="note">
-${noteHtml(note)}
+${page.innerHTML}
 </body>
 </html>
 `;
 }
 
-export function downloadPage(note: Note) {
-  save(new Blob([noteAsPage(note)], { type: 'text/html' }), `${fileName(note)}.html`);
+export async function downloadPage(note: Note) {
+  save(new Blob([await noteAsPage(note)], { type: 'text/html' }), `${fileName(note)}.html`);
 }
 
 /**
@@ -67,12 +73,14 @@ export async function printNote(note: Note) {
   page.innerHTML = noteHtml(note);
   page.querySelectorAll('details').forEach((el) => (el.open = true));
   document.body.append(page);
+  await drawNote(page);
 
   const images = [...page.querySelectorAll('img')].map((img) => {
     img.loading = 'eager';
     return img.decode().catch(() => {});
   });
-  await Promise.race([Promise.all(images), new Promise((done) => setTimeout(done, 4000))]);
+  const fonts = page.querySelector('.katex') && (await import('./maths')).loadFonts();
+  await Promise.race([Promise.all([...images, fonts]), new Promise((done) => setTimeout(done, 4000))]);
 
   const title = document.title;
   document.title = fileName(note); // browsers suggest this as the name of the PDF
