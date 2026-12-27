@@ -23,6 +23,14 @@ const addContentPolicy: Plugin = {
   ],
 };
 
+// Every browser that runs the app reads woff2, so KaTeX's two older copies of each font stay out.
+const onlyWoff2: Plugin = {
+  name: 'only-woff2',
+  enforce: 'pre',
+  transform: (code, id) =>
+    id.includes('katex.min.css') ? code.replace(/,url\([^)]+\) format\("(?:woff|truetype)"\)/g, '') : undefined,
+};
+
 // The same forwarding that vercel.json sets up in production.
 const proxy = {
   '/api/shorten': {
@@ -36,7 +44,7 @@ const page = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 export default defineConfig({
   base: './', // works at the top of a domain and inside a folder
-  plugins: [react(), addContentPolicy],
+  plugins: [react(), onlyWoff2, addContentPolicy],
   server: { proxy },
   preview: { proxy },
   build: { rollupOptions: { input: { site: page('./index.html'), app: page('./app/index.html') } } },

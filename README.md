@@ -22,7 +22,8 @@ PBKDF2-SHA-256). The password is not in the link.
 
 The reader can save the note as a PDF, a web page or Markdown, or edit a copy.
 
-It understands callouts, `[[wikilinks]]`, `==highlights==`, `#tags`, properties, tasks, footnotes, tables and code.
+It understands callouts, `[[wikilinks]]`, `==highlights==`, `#tags`, properties, tasks, footnotes, tables, code,
+maths (`$inline$` and `$$block$$`) and Mermaid diagrams.
 `%%Comments%%` are removed before the link is made.
 
 ## Obsidian plugin
@@ -36,7 +37,9 @@ See its [README](plugin/README.md) to install it by hand.
 - **Images in your vault are not included.** Images on the web still show.
 - **Long notes make long links**, and some apps cut those short. The app shows the length.
 - **Short links go through TinyURL**, which stores the full link. It can read the note unless you set a password.
-- Maths and Mermaid diagrams show as their source.
+- **Maths and Mermaid diagrams are drawn in the reader's browser**, by [KaTeX](https://katex.org) and
+  [Mermaid](https://mermaid.js.org). One that cannot be drawn shows its source. Diagrams use the reader's light or dark
+  colours, not a theme set in the note, and leave out pictures from the web.
 - Links made with the first version (`/?content=...`) still open. Their passwords gave no real protection, so share
   those notes again if they are private.
 
@@ -67,6 +70,7 @@ app/index.html, src/app/  The app's screens
 src/App.tsx               Decides which screen to show
 src/lib/link.ts           Packs notes into links, locks and opens them
 src/lib/markdown.ts       Renders Obsidian Markdown and makes it safe to show
+src/lib/drawings.ts       Draws maths and Mermaid diagrams, and loads them only when needed
 src/lib/download.ts       PDF, web page and Markdown
 src/styles/               Colours, type and how a note looks
 plugin/                   The Obsidian plugin, which uses src/lib/link.ts too
