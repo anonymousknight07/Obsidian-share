@@ -184,3 +184,13 @@ export function makePassword(): string {
   }
   return out.replace(/(.{4})(?=.)/g, '$1-');
 }
+
+const DISCORD_LIMIT = 2_000;
+const LONG_LINK = 8_000;
+
+/** What to tell someone about a link's length, or '' when any app will take it. */
+export function lengthAdvice(length: number): string {
+  if (length > LONG_LINK) return 'Some apps cut links this long. Send yourself a test, or send the file instead.';
+  if (length > DISCORD_LIMIT) return 'Too long for one Discord message. Most chat and email apps take it.';
+  return '';
+}

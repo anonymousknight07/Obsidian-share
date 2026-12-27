@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { renderNote, splitProperties, stripComments } from './markdown';
+import { stripComments } from './comments';
+import { renderNote, splitProperties } from './markdown';
 
 const dom = (source: string) => {
   const el = document.createElement('div');

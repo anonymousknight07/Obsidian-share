@@ -2,6 +2,7 @@ import DOMPurify from 'dompurify';
 import hljs from 'highlight.js/lib/common';
 import { Marked, type TokenizerAndRendererExtension, type Tokens } from 'marked';
 import markedFootnote from 'marked-footnote';
+import { stripComments } from './comments';
 
 export interface RenderedNote {
   /** Sanitized, safe to put in the page. */
@@ -137,23 +138,6 @@ function decodeURIComponentSafe(text: string): string {
   } catch {
     return text;
   }
-}
-
-/**
- * Takes out Obsidian's %%hidden comments%%, which readers never see in Obsidian either.
- * Code is left alone, and so is a %% that is never closed.
- */
-export function stripComments(text: string): { text: string; removed: number } {
-  let removed = 0;
-  const kept = text.replace(
-    /^([ \t>]*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:\n[ \t>]*\2[^\n]*|(?![\s\S]))|`[^`\n]+`|%%[\s\S]*?%%/gm,
-    (match) => {
-      if (!match.startsWith('%%')) return match;
-      removed++;
-      return '';
-    },
-  );
-  return { text: kept, removed };
 }
 
 /** Splits off the "Properties" block at the top of a note. Reads the simple YAML that Obsidian writes. */

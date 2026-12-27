@@ -1,0 +1,10 @@
+{
+  "id": "share-as-link",
+  "name": "Share as Link",
+  "version": "0.1.0",
+  "minAppVersion": "1.7.7",
+  "description": "Copy a link that contains the whole note, so anyone can read it in a browser.",
+  "author": "Akshath Pandey",
+  "authorUrl": "https://github.com/anonymousknight07",
+  "isDesktopOnly": false
+}

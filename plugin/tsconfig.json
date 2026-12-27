@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.app.json",
+  "compilerOptions": { "resolveJsonModule": true, "types": ["node"] },
+  "include": ["."],
+  "exclude": ["dist"]
+}

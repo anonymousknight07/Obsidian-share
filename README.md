@@ -2,7 +2,7 @@
 
 Turn an Obsidian note into a link that anyone can open in a browser.
 
-**[obshare.vercel.app](https://obshare.vercel.app/)**
+**[obishare.vercel.app](https://obishare.vercel.app/)**
 
 ![The Obsidian Share website: an example note on the left, and the link that contains it on the right](public/og.png)
 
@@ -24,6 +24,11 @@ The reader can save the note as a PDF, a web page or Markdown, or edit a copy.
 
 It understands callouts, `[[wikilinks]]`, `==highlights==`, `#tags`, properties, tasks, footnotes, tables and code.
 `%%Comments%%` are removed before the link is made.
+
+## Obsidian plugin
+
+[`plugin/`](plugin/) adds a "Copy share link" command to Obsidian itself. It is not in the community plugin list.
+See its [README](plugin/README.md) to install it by hand.
 
 ## Good to know
 
@@ -53,6 +58,7 @@ npm run dev
 | `npm run typecheck` | TypeScript check |
 | `npm run lint` | ESLint |
 | `npm run build` | Production build in `dist/` |
+| `npm run build:plugin` | Obsidian plugin in `plugin/dist/share-as-link/` |
 | `npm run preview` | Serves the production build |
 
 ```
@@ -63,6 +69,7 @@ src/lib/link.ts           Packs notes into links, locks and opens them
 src/lib/markdown.ts       Renders Obsidian Markdown and makes it safe to show
 src/lib/download.ts       PDF, web page and Markdown
 src/styles/               Colours, type and how a note looks
+plugin/                   The Obsidian plugin, which uses src/lib/link.ts too
 ```
 
 Built with React, TypeScript, Vite and Tailwind CSS. The build is plain files that any static host can serve. Short

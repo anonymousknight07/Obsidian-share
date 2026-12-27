@@ -1,10 +1,7 @@
 import { useState } from 'react';
-import { makePassword, type Note } from '../lib/link';
+import { lengthAdvice, makePassword, type Note } from '../lib/link';
 import { shortenLink } from '../lib/shorten';
 import { Downloads } from './Downloads';
-
-const DISCORD_LIMIT = 2_000;
-const LONG_LINK = 8_000;
 
 function CopyButton({ text, label, className }: { text: string; label: string; className: string }) {
   const [state, setState] = useState<'idle' | 'done' | 'failed'>('idle');
@@ -22,12 +19,6 @@ function CopyButton({ text, label, className }: { text: string; label: string; c
       {state === 'done' ? 'Copied' : state === 'failed' ? 'Could not copy' : label}
     </button>
   );
-}
-
-function lengthAdvice(length: number): string {
-  if (length > LONG_LINK) return 'Some apps cut links this long. Send yourself a test, or send a download instead.';
-  if (length > DISCORD_LIMIT) return 'Too long for one Discord message. Most chat and email apps take it.';
-  return '';
 }
 
 function shareAddress(place: string, url: string): string {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { stripComments } from '../lib/comments';
 import { encodeNote, type Note } from '../lib/link';
-import { renderNote, stripComments } from '../lib/markdown';
+import { renderNote } from '../lib/markdown';
 import { Mark } from './Mark';
 import { NoteView } from './NoteView';
 import { SharePanel } from './SharePanel';
