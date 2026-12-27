@@ -1,0 +1,11 @@
+/* Shared by the website and the app. */
+:root {
+  --violet: #5a21c2;
+  --violet-dark: #43149a;
+  --plum: #1c0a38;
+  --lilac: #e9dffc;
+  --lilac-text: #cbb2ff;
+  --marker: #ffe14a;
+  --sans: 'Familjen Grotesk Variable', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'Martian Mono Variable', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}

@@ -2,12 +2,144 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="./public/favicon.ico" sizes="32x32" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Obsidian-Share</title>
+    <title>Obsidian Share</title>
+    <meta name="description" content="Turn an Obsidian note into a link that anyone can open in a browser. The note travels inside the link, so no server keeps a copy." />
+    <meta name="theme-color" content="#5a21c2" />
+    <meta property="og:title" content="Your note is the link" />
+    <meta property="og:description" content="Turn an Obsidian note into a link that anyone can open in a browser." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://obshare.vercel.app/" />
+    <meta property="og:image" content="https://obshare.vercel.app/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script src="/old-links.js"></script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/site/site.css" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <header class="hero">
+      <nav aria-label="Main">
+        <a class="brand" href="./">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#fff" d="M6 1h15l8 8v19a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V4a3 3 0 0 1 3-3z"/><path fill="#ffe14a" d="M21 1l8 8h-8z"/><path fill="none" stroke="#5a21c2" stroke-width="2.6" d="M14 12l-2.4 14M20.8 12l-2.4 14M9 16.4h14.6M8.2 21.6h14.6"/></svg>
+          Obsidian Share
+        </a>
+        <a class="wide" href="#how">How it works</a>
+        <a class="wide" href="#syntax">Obsidian syntax</a>
+        <a class="wide" href="#privacy">Privacy</a>
+        <a href="https://github.com/anonymousknight07/Obsidian-share">GitHub</a>
+      </nav>
+
+      <div class="pitch">
+        <h1>Your note is the&nbsp;link</h1>
+        <div>
+          <p>Obsidian Share packs a Markdown note into a web address. Whoever you send it to can read the note in their browser, even if they have never used Obsidian.</p>
+          <a class="button" href="./app/">Share a note</a>
+        </div>
+      </div>
+
+      <div class="demo">
+        <section class="sheet" aria-label="Example note">
+          <div class="bar">
+            <label for="demo-note">Moving day.md</label>
+            <span>Example. Edit it.</span>
+          </div>
+          <textarea id="demo-note" spellcheck="false">
+# Moving day, 14 March
+
+The van is booked for **9:00**.
+==Keys go back by noon.==
+
+- [x] Redirect the post
+- [ ] Read both meters
+- [ ] Defrost the freezer
+
+> [!tip] Lifts
+> Ask the porter for the padded one.
+
+Box numbers are in [[Inventory]].</textarea>
+          <label class="lock"><input type="checkbox" id="demo-lock" /> <span>Lock with the password <b>moving-day</b></span></label>
+        </section>
+        <section class="field" aria-label="Its link">
+          <p id="demo-link" class="chars" tabindex="0" aria-label="The link for the example note"></p>
+          <div class="bar">
+            <span id="demo-count" aria-live="polite"></span>
+            <a id="demo-open" href="./app/" target="_blank" rel="noopener">Open it</a>
+            <button id="demo-copy" type="button">Copy link</button>
+          </div>
+        </section>
+      </div>
+    </header>
+
+    <main>
+      <section id="how" class="band how">
+        <h2>The # keeps your note off the server</h2>
+        <div class="anatomy">
+          <div>
+            <code id="anatomy-site">obshare.vercel.app/app/</code>
+            <h3>Sent to the website</h3>
+            <p>Your browser asks for this page and gets the reader: the same empty app for everyone.</p>
+          </div>
+          <div>
+            <code><mark>#</mark><span id="anatomy-note"></span></code>
+            <h3>Stays in the browser</h3>
+            <p>Browsers never send the part of an address after the # sign. That part is your note, compressed, and the reader unpacks it on the spot.</p>
+          </div>
+        </div>
+        <ol class="steps">
+          <li><h3>Drop in a note</h3><p>Pick a .md file, drag one onto the page, or paste text. Check how it looks and fix a typo if you spot one.</p></li>
+          <li><h3>Send the link</h3><p>Copy it into a chat or an email. Add a password first if the note is private.</p></li>
+          <li><h3>They read it</h3><p>The note opens as a clean page, in light or dark. They can save it as a PDF, a web page or Markdown.</p></li>
+        </ol>
+      </section>
+
+      <section id="syntax" class="band syntax">
+        <h2>It reads Markdown the way Obsidian writes it</h2>
+        <div id="samples" class="samples"></div>
+        <p class="aside">Maths and Mermaid diagrams show as their source for now.</p>
+      </section>
+
+      <section id="privacy" class="band privacy">
+        <h2>Who can read a shared note</h2>
+        <table>
+          <thead>
+            <tr><th scope="col">Kind of link</th><th scope="col">This website’s host</th><th scope="col">Someone who has the link</th><th scope="col">If you also shorten it</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Without a password</th>
+              <td data-l="This website’s host"><b class="no">Never receives it</b></td>
+              <td data-l="Someone who has the link"><b class="yes">Can read it</b></td>
+              <td data-l="If you also shorten it"><b class="yes">TinyURL and the host can read it</b></td>
+            </tr>
+            <tr>
+              <th scope="row">Locked with a password</th>
+              <td data-l="This website’s host"><b class="no">Never receives it</b></td>
+              <td data-l="Someone who has the link"><b class="no">Needs the password</b></td>
+              <td data-l="If you also shorten it"><b class="no">They get a copy they cannot read</b></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="aside">Locked notes are encrypted in your browser with AES-256. A short or common password can still be guessed, so the app offers to make a strong one.</p>
+
+        <h2>Before you send one</h2>
+        <dl class="limits">
+          <div><dt>It cannot be taken back</dt><dd>The note is in the link itself. Anyone who has the link keeps the note, and a change you make later needs a new link.</dd></div>
+          <div><dt>Images stay in your vault</dt><dd>Pictures and notes you embed from your vault do not travel. The app lists them before you share. Images from the web still show.</dd></div>
+          <div><dt>Longer notes make longer links</dt><dd id="length-note">A Discord message stops at 2,000 characters, for example. The app shows the length and can make a short link.</dd></div>
+          <div><dt>Hidden comments are left out</dt><dd>Text between %% marks is removed before the link is made, so readers cannot dig it out.</dd></div>
+        </dl>
+      </section>
+
+      <section class="band start">
+        <h2>Share your first note</h2>
+        <a class="button" href="./app/">Open the app</a>
+      </section>
+    </main>
+
+    <footer class="band">
+      <p>Free and open source under the <a href="https://github.com/anonymousknight07/Obsidian-share/blob/master/LICENSE">MIT licence</a>. <a href="https://github.com/anonymousknight07/Obsidian-share">Read the code</a> or <a href="https://github.com/anonymousknight07/Obsidian-share/issues">report a problem</a>.</p>
+      <p>Obsidian Share is an independent project. It is not made by or connected with Obsidian.</p>
+    </footer>
+    <script type="module" src="/src/site/main.ts"></script>
   </body>
 </html>

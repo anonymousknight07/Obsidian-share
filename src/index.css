@@ -1,128 +1,48 @@
+@import './styles/base.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-.prose {
-  max-width: none;
+:root {
+  color-scheme: light dark;
+  --ground: #e9dffc;
+  --sheet: #fff;
+  --app-ink: #1c0a38;
+  --app-soft: #62547c;
+  --app-rule: #cdbdea;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #12061f;
+    --sheet: #1e1036;
+    --app-ink: #efe8fb;
+    --app-soft: #b3a4cf;
+    --app-rule: #46356b;
+  }
 }
 
-.prose pre {
-  background-color: #1f2937;
-  color: #e5e7eb;
-  padding: 1.25rem;
-  border-radius: 0.5rem;
-  margin: 1.5rem 0;
-  overflow-x: auto;
+@layer base {
+  body { @apply bg-ground font-sans text-ink; font-size: 1.0625rem; }
+  :focus-visible { outline: 3px solid var(--app-ink); outline-offset: 2px; }
+  .on-violet :focus-visible { outline-color: var(--marker); }
 }
 
-.prose code {
-  background-color: #f3f4f6;
-  padding: 0.2rem 0.4rem;
-  border-radius: 0.25rem;
-  font-size: 0.875em;
+@layer components {
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 py-2 font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-main { @apply btn bg-marker text-plum enabled:hover:bg-white; }
+  .btn-light { @apply btn bg-white text-plum enabled:hover:bg-marker; }
+  .btn-line { @apply btn border border-current; }
+  .btn-line:not(:disabled):hover { @apply bg-white/10; }
+  .btn-plain { @apply btn border border-rule text-ink hover:border-ink; }
+  .field { @apply min-h-11 w-full rounded-md border-0 bg-white px-3 py-2 text-plum placeholder:text-[#62547c]; }
+  .cut { clip-path: polygon(0 0, calc(100% - 3rem) 0, 100% 3rem, 100% 100%, 0 100%); }
+  .chars { @apply break-all font-mono text-lilac-text; font-stretch: 75%; }
 }
 
-.prose pre code {
-  background-color: transparent;
-  padding: 0;
-  border-radius: 0;
-  color: inherit;
-}
-
-.prose h1 {
-  color: #111827;
-  font-weight: 800;
-  font-size: 2.5em;
-  margin-top: 0;
-  margin-bottom: 1em;
-  line-height: 1.1111111;
-}
-
-.prose h2 {
-  color: #111827;
-  font-weight: 700;
-  font-size: 1.75em;
-  margin-top: 2em;
-  margin-bottom: 1em;
-  line-height: 1.3333333;
-}
-
-.prose h3 {
-  color: #111827;
-  font-weight: 600;
-  font-size: 1.5em;
-  margin-top: 1.6em;
-  margin-bottom: 0.8em;
-  line-height: 1.6;
-}
-
-.prose a {
-  color: #7b2cbf;
-  text-decoration: underline;
-  font-weight: 500;
-  transition: color 0.2s;
-}
-
-.prose a:hover {
-  color: #9d4edd;
-}
-
-.prose strong {
-  color: #111827;
-  font-weight: 600;
-}
-
-.prose ul {
-  margin-top: 1.25em;
-  margin-bottom: 1.25em;
-  list-style-type: disc;
-  padding-left: 1.625em;
-}
-
-.prose ol {
-  margin-top: 1.25em;
-  margin-bottom: 1.25em;
-  list-style-type: decimal;
-  padding-left: 1.625em;
-}
-
-.prose blockquote {
-  font-weight: 500;
-  font-style: italic;
-  color: #111827;
-  border-left-width: 0.25rem;
-  border-left-color: #7b2cbf;
-  margin: 1.6em 0;
-  padding: 0.8em 0 0.8em 1.2em;
-  background-color: #f8fafc;
-  border-radius: 0.5rem;
-}
-
-.prose img {
-  margin: 2em 0;
-  border-radius: 0.5rem;
-  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-}
-
-.prose table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 2em 0;
-}
-
-.prose table th {
-  background-color: #f8fafc;
-  font-weight: 600;
-  text-align: left;
-  padding: 0.75em 1em;
-  border-bottom: 2px solid #e2e8f0;
-}
-
-.prose table td {
-  padding: 0.75em 1em;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.prose table tr:hover {
-  background-color: #f8fafc;
+@media screen { .print-only { display: none; } }
+@media print {
+  body { background: #fff; }
+  body:has(> .print-only) > :not(.print-only), .no-print { display: none !important; }
+  .print-plain { padding: 0 !important; margin: 0 !important; max-width: none !important; background: none !important; color: #1c0a38; clip-path: none !important; }
 }

@@ -1,141 +1,78 @@
-![image](https://github.com/user-attachments/assets/7a9311b3-86a5-4250-9225-769e6c00ba5a)
 # Obsidian Share
 
-A powerful tool designed to seamlessly share your Obsidian notes with colleagues and friends through secure, unique URLs.
+Turn an Obsidian note into a link that anyone can open in a browser.
 
-## Features
+**[obshare.vercel.app](https://obshare.vercel.app/)**
 
-- **Multiple Export Formats**: Download shared notes as PDF, HTML, or MD
-- **URL Management**: Generate shortened URLs for easy sharing
-- **Security**: Password protection for sensitive documents
-- **File Control**: Delete shared URLs when no longer needed
-- **Cost-Effective**: 100% free and open source
-- **One-Click Sharing**: Streamlined sharing process
+![The Obsidian Share website: an example note on the left, and the link that contains it on the right](public/og.png)
 
-## Project Structure
-```
-obsidian-share/
-├── public/
-│   ├── assets/
-│   │   ├── icons/
-│   │   └── styles/
-│   └── index.html
-├── src/
-│   ├── components/
-│   │   ├── FileUpload.ts
-│   │   ├── URLGenerator.ts
-│   │   ├── PasswordProtect.ts
-│   │   └── FileConverter.ts
-│   ├── services/
-│   │   ├── urlService.ts
-│   │   ├── fileService.ts
-│   │   └── authService.ts
-│   ├── utils/
-│   │   ├── fileConverter.ts
-│   │   └── urlShortener.ts
-│   └── App.ts
-├── config/
-│   ├── vite.config.ts
-│   └── tsconfig.json
-├── tests/
-│   └── unit/
-└── package.json
-```
+## How it works
 
-## Quick Start Guide
+The note is compressed and placed in the link itself, after the `#`. Browsers never send that part of an address to
+the website, so the host does not receive the note. There is no database and no account.
 
-### Prerequisites
-- Node.js (v16 or higher)
-- npm or yarn
-- Modern web browser
+With a password, the note is encrypted in the browser first (AES-256-GCM, with a key made by 600,000 rounds of
+PBKDF2-SHA-256). The password is not in the link.
 
-### Installation
+## Using it
+
+1. Open the app and drop in a `.md`, `.markdown` or `.txt` file, paste text, or write a note.
+2. Check the preview. The app lists embedded files that cannot travel with the link.
+3. Add a password if the note is private, then copy the link.
+
+The reader can save the note as a PDF, a web page or Markdown, or edit a copy.
+
+It understands callouts, `[[wikilinks]]`, `==highlights==`, `#tags`, properties, tasks, footnotes, tables and code.
+`%%Comments%%` are removed before the link is made.
+
+## Good to know
+
+- **A link cannot be taken back.** Anyone who has it keeps the note. An edit needs a new link.
+- **Images in your vault are not included.** Images on the web still show.
+- **Long notes make long links**, and some apps cut those short. The app shows the length.
+- **Short links go through TinyURL**, which stores the full link. It can read the note unless you set a password.
+- Maths and Mermaid diagrams show as their source.
+- Links made with the first version (`/?content=...`) still open. Their passwords gave no real protection, so share
+  those notes again if they are private.
+
+## Development
+
+You need Node.js 22.12 or newer.
 
 ```bash
 git clone https://github.com/anonymousknight07/Obsidian-share.git
-cd obsidian-share
+cd Obsidian-share
 npm install
-```
-
-### Development
-```bash
 npm run dev
 ```
 
-### Production Build
-```bash
-npm run build
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Website at `/`, app at `/app/` |
+| `npm test` | Unit tests |
+| `npm run typecheck` | TypeScript check |
+| `npm run lint` | ESLint |
+| `npm run build` | Production build in `dist/` |
+| `npm run preview` | Serves the production build |
+
+```
+index.html, src/site/     The website
+app/index.html, src/app/  The app's screens
+src/App.tsx               Decides which screen to show
+src/lib/link.ts           Packs notes into links, locks and opens them
+src/lib/markdown.ts       Renders Obsidian Markdown and makes it safe to show
+src/lib/download.ts       PDF, web page and Markdown
+src/styles/               Colours, type and how a note looks
 ```
 
-## How to Use
-
-### 1. File Upload
-- Navigate to the web interface
-- Click "Upload File" or drag and drop your Obsidian note
-- Supported formats: .md, .markdown, .txt
-![image](https://github.com/user-attachments/assets/ceb45a49-75eb-4c56-99c5-ff52e1fc5f9b)
-
-
-### 2. URL Generation
-- After upload, click "Generate URL"
-- Choose URL type:
-  - Standard URL
-  - Short URL (recommended for sharing)
-  ![image](https://github.com/user-attachments/assets/36538e24-d891-4e52-a20f-5f9019ce26d6)
-
-
-### 3. Share URL
-- Copy the generated URL using the "Copy" button
-- Share via email, messaging apps, or any communication platform
-- Recipients can access the note through their web browser
-![image](https://github.com/user-attachments/assets/d6e9c423-b877-49bc-a5db-37e9a1a5ef4e)
-
-### 4. Security Options
-- Enable password protection:
-  1. Click "Protect File"
-  2. Set a strong password
-  3. Share the password separately with intended recipients
-![image](https://github.com/user-attachments/assets/f7d9f37f-5c8e-468b-b99a-2db56611d6ce)
-
-
-### 5. File Download Options
-Recipients can download the shared file in multiple formats:
-- PDF: Best for printing and offline reading
-- HTML: Web-friendly format
-- MD: Edit in VS Code, Obsidian, or other markdown editors
-![image](https://github.com/user-attachments/assets/195812f6-2b14-4465-90b7-f39e85272615)
-
-## Security Considerations
-
-- All files are encrypted in transit
-- URLs expire after 30 days of inactivity
-- No sensitive data is stored on servers
-
-
-## Technical Stack
-
-- Frontend: Vue.js + TypeScript
-- Backend: Node.js + Express
-- Database: PostgreSQL
-- File Storage: S3-compatible storage
-- URL Shortener: Custom implementation
-
-## Contributing
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE.md](LICENSE.md) file for details.
+Built with React, TypeScript, Vite and Tailwind CSS. The build is plain files that any static host can serve. Short
+links also need `/api/shorten` forwarded to TinyURL, which `vercel.json` does on Vercel.
 
 ## Support
 
-- GitHub Issues: For bug reports and feature requests
-- Email Support: akshath0703@gmail.com
+Report bugs and ideas in [GitHub Issues](https://github.com/anonymousknight07/Obsidian-share/issues), or write to
+akshath0703@gmail.com.
 
+## Licence
 
-![391246837-07b16e6e-d07c-44d6-8b21-8717e7ff5d04](https://github.com/user-attachments/assets/bf704d04-1861-4995-9dc2-bd5c281b0a83)
+[MIT](LICENSE). Obsidian Share is an independent project and is not made by or connected with Obsidian.

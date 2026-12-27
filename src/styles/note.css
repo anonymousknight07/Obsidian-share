@@ -1,0 +1,90 @@
+/* How a note looks: in the app, on the website, in the HTML download and in the PDF. */
+.note {
+  --ink: #1c0a38;
+  --soft: #62547c;
+  --rule: #d9cdef;
+  --wash: #f3eefc;
+  --link: #5a21c2;
+  --code-red: #a8164f;
+  --code-green: #17683a;
+  --code-blue: #1b4fa8;
+  --info: #1b4fa8;
+  --good: #17683a;
+  --warn: #8a4b00;
+  --bad: #a8163a;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+  contain: layout; /* nothing inside a note can cover the rest of the page */
+}
+@media screen and (prefers-color-scheme: dark) {
+  .note:not(.paper) {
+    --ink: #efe8fb;
+    --soft: #b3a4cf;
+    --rule: #46356b;
+    --wash: #2a1a4a;
+    --link: #cbb2ff;
+    --code-red: #ff9dbd;
+    --code-green: #8fe0ae;
+    --code-blue: #a5c5ff;
+    --info: #a5c5ff;
+    --good: #8fe0ae;
+    --warn: #ffc873;
+    --bad: #ff9dab;
+  }
+}
+.note > :first-child { margin-top: 0; }
+.note > :last-child { margin-bottom: 0; }
+.note p, .note ul, .note ol, .note dl, .note pre, .note table, .note blockquote, .note .callout { margin: 0 0 1em; }
+.note h1, .note h2, .note h3, .note h4, .note h5, .note h6 { margin: 1.6em 0 0.5em; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.note h1 { font-size: 1.9em; }
+.note h2 { font-size: 1.45em; }
+.note h3 { font-size: 1.2em; }
+.note h4, .note h5, .note h6 { font-size: 1em; }
+.note a { color: var(--link); text-decoration: underline; text-underline-offset: 0.15em; }
+.note strong { font-weight: 700; }
+.note ul { list-style: disc; padding-left: 1.5em; }
+.note ol { list-style: decimal; padding-left: 1.7em; }
+.note li { margin: 0.25em 0; }
+.note li > ul, .note li > ol { margin: 0.25em 0; }
+.note li:has(> input[type='checkbox']), .note li:has(> p > input[type='checkbox']) { list-style: none; margin-left: -1.5em; }
+.note input[type='checkbox'] { width: 1em; height: 1em; margin: 0 0.5em 0 0; vertical-align: -0.12em; accent-color: var(--link); }
+.note blockquote { padding-left: 1em; border-left: 2px solid var(--rule); color: var(--soft); }
+.note hr { margin: 2em 0; border: 0; border-top: 1px solid var(--rule); }
+.note img { max-width: 100%; height: auto; display: inline-block; }
+.note code { padding: 0.1em 0.35em; border-radius: 4px; background: var(--wash); font-family: var(--mono, ui-monospace, Consolas, monospace); font-size: 0.82em; }
+.note pre { padding: 1em 1.15em; border-radius: 6px; background: var(--wash); overflow-x: auto; line-height: 1.6; }
+.note pre code { padding: 0; background: none; font-size: 0.8em; }
+.note table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.note th, .note td { padding: 0.5em 0.9em; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+.note th { font-weight: 700; }
+.note mark { padding: 0.05em 0.2em; background: #ffe14a; color: #1c0a38; }
+.note .tag { padding: 0.1em 0.55em; border-radius: 99px; background: var(--wash); color: var(--link); font-size: 0.9em; }
+.note .wikilink { color: var(--link); text-decoration: underline dotted; text-underline-offset: 0.2em; }
+.note .missing { display: inline-block; padding: 0.35em 0.75em; border: 1px dashed var(--soft); border-radius: 4px; color: var(--soft); font-size: 0.9em; }
+.note .properties { padding-bottom: 1em; border-bottom: 1px solid var(--rule); font-size: 0.92em; }
+.note .properties div { display: flex; gap: 1em; padding: 0.15em 0; }
+.note .properties dt { flex: 0 0 7em; color: var(--soft); }
+.note .properties dd { margin: 0; min-width: 0; }
+.note .callout { --tone: var(--info); padding: 0.8em 1em; border-radius: 6px; background: var(--wash); }
+.note .callout.good { --tone: var(--good); }
+.note .callout.warn { --tone: var(--warn); }
+.note .callout.bad { --tone: var(--bad); }
+.note .callout.plain { --tone: var(--soft); }
+.note .callout-title, .note .callout summary { margin: 0; color: var(--tone); font-weight: 700; }
+.note .callout summary { cursor: pointer; }
+.note .callout-body { margin-top: 0.35em; }
+.note .callout-body > :last-child { margin-bottom: 0; }
+.note .footnotes { margin-top: 2.5em; padding-top: 1em; border-top: 1px solid var(--rule); color: var(--soft); font-size: 0.9em; }
+.note .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.note .hljs-comment, .note .hljs-quote { color: var(--soft); }
+.note .hljs-keyword, .note .hljs-literal, .note .hljs-number, .note .hljs-deletion { color: var(--code-red); }
+.note .hljs-string, .note .hljs-regexp, .note .hljs-addition, .note .hljs-attr { color: var(--code-green); }
+.note .hljs-title, .note .hljs-built_in, .note .hljs-type, .note .hljs-name, .note .hljs-section, .note .hljs-variable { color: var(--code-blue); }
+@media print {
+  .note { contain: none; font-size: 11pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .note pre, .note .callout, .note img, .note tr { break-inside: avoid; }
+  .note pre { white-space: pre-wrap; }
+  .note h1, .note h2, .note h3, .note h4 { break-after: avoid; }
+}
