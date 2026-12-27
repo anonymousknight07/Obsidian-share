@@ -1,24 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
+import { isImage } from '../lib/embeds';
 import type { Note } from '../lib/link';
 import { Mark } from './Mark';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
-export function Start({ onNote }: { onNote: (note: Note) => void }) {
+export function Start({ onNote }: { onNote: (note: Note, images?: File[]) => void }) {
   const picker = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [problem, setProblem] = useState('');
 
-  const open = async (file: File | undefined) => {
-    if (!file) return;
-    if (!/\.(md|markdown|txt)$/i.test(file.name)) {
-      return setProblem(`${file.name} is not a note. Choose a .md, .markdown or .txt file.`);
+  const open = async (files: File[]) => {
+    if (!files.length) return;
+    const images = files.filter((file) => isImage(file.name));
+    const notes = files.filter((file) => /\.(md|markdown|txt)$/i.test(file.name));
+    if (notes.length > 1) return setProblem('Open one note at a time. You can add its images with it.');
+    const [file] = notes;
+    if (!file) {
+      return setProblem(
+        images.length ? 'Add the note along with its images.' : `${files[0].name} is not a note. Choose a .md, .markdown or .txt file.`,
+      );
     }
     if (file.size > MAX_FILE_BYTES) {
       return setProblem(`${file.name} is too large to fit in a link.`);
     }
     try {
-      onNote({ name: file.name.replace(/\.[^.]+$/, ''), text: (await file.text()).replace(/\r\n?/g, '\n') });
+      onNote({ name: file.name.replace(/\.[^.]+$/, ''), text: (await file.text()).replace(/\r\n?/g, '\n') }, images);
     } catch {
       setProblem(`${file.name} could not be read.`);
     }
@@ -47,7 +54,7 @@ export function Start({ onNote }: { onNote: (note: Note) => void }) {
       onDrop={(event) => {
         event.preventDefault();
         setDragging(false);
-        open(event.dataTransfer.files[0]);
+        open([...event.dataTransfer.files]);
       }}
     >
       <header className="flex px-5 py-3 sm:px-8">
@@ -63,17 +70,18 @@ export function Start({ onNote }: { onNote: (note: Note) => void }) {
               <button type="button" className="btn-main" onClick={() => picker.current?.click()}>Choose a file</button>
               <button type="button" className="btn-line" onClick={() => onNote({ name: '', text: '' })}>Write one</button>
             </div>
-            <p className="mt-5 max-w-xl">You can also paste text. The note stays in this browser until you send someone its link.</p>
+            <p className="mt-5 max-w-xl">Add its images at the same time if it has any. You can also paste text. Everything stays in this browser until you send someone the link.</p>
             <p role="alert" className="mt-3 min-h-[1.5em] font-semibold text-marker">{problem}</p>
           </div>
           <input
             ref={picker}
             type="file"
-            accept=".md,.markdown,.txt"
+            multiple
+            accept=".md,.markdown,.txt,image/*"
             className="hidden"
-            aria-label="Note file"
+            aria-label="Note and its images"
             onChange={(event) => {
-              open(event.target.files?.[0]);
+              open([...(event.target.files ?? [])]);
               event.target.value = ''; // lets the same file be chosen again
             }}
           />

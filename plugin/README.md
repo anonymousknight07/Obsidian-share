@@ -9,7 +9,10 @@ Run it from the command palette, or right-click a note and choose **Copy share l
 - Anyone who has the link can read the note, and a link cannot be taken back. To lock a note with a password, use the
   [website](https://obishare.vercel.app/app/).
 - `%%Hidden comments%%` are left out. Properties are included.
-- Embedded images and notes stay in your vault. The message after copying names them.
+- Images in the note go along as smaller copies, while there is room: up to about 30,000 characters of the link. Links with
+  images are long, and some chat apps cut them short, so send yourself a test. For more images, use the website to save the
+  note as one file.
+- Embedded notes and other files stay in your vault. The message after copying names everything that was left out.
 
 ## Install it by hand
 

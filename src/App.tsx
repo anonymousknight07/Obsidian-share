@@ -10,7 +10,7 @@ import { Writer } from './app/Writer';
 type Screen =
   | { at: 'opening' }
   | { at: 'start' }
-  | { at: 'write'; note: Note }
+  | { at: 'write'; note: Note; images?: File[] }
   | { at: 'locked'; link: SharedLink }
   | { at: 'read'; note: Note; weakLock: boolean }
   | { at: 'broken' };
@@ -73,9 +73,9 @@ export default function App() {
     case 'opening':
       return null;
     case 'start':
-      return <Start onNote={(note) => go({ at: 'write', note })} />;
+      return <Start onNote={(note, images) => go({ at: 'write', note, images })} />;
     case 'write':
-      return <Writer initial={screen.note} onRestart={restart} />;
+      return <Writer initial={screen.note} images={screen.images} onRestart={restart} />;
     case 'locked':
       return <Unlock onSubmit={(password) => unlock(screen.link, password)} />;
     case 'read':

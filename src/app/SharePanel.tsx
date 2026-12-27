@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { lengthAdvice, makePassword, type Note } from '../lib/link';
-import { shortenLink } from '../lib/shorten';
+import { downloadPage } from '../lib/download';
+import { lengthAdvice, LONG_LINK, makePassword, type Note } from '../lib/link';
+import { SHORTEN_LIMIT, shortenLink } from '../lib/shorten';
 import { Downloads } from './Downloads';
 
 function CopyButton({ text, label, className }: { text: string; label: string; className: string }) {
@@ -33,12 +34,14 @@ function shareAddress(place: string, url: string): string {
 
 interface Props {
   note: Note;
+  /** The note with larger images, for files. */
+  inFull: () => Promise<Note>;
   link: string;
   password: string | null;
   onPassword: (password: string | null) => void;
 }
 
-export function SharePanel({ note, link, password, onPassword }: Props) {
+export function SharePanel({ note, inFull, link, password, onPassword }: Props) {
   const [short, setShort] = useState({ from: '', link: '' });
   const [shortening, setShortening] = useState<'idle' | 'working' | 'failed'>('idle');
   const canLock = typeof crypto.subtle !== 'undefined';
@@ -71,6 +74,9 @@ export function SharePanel({ note, link, password, onPassword }: Props) {
               {link ? `${link.length.toLocaleString('en')} characters. ${lengthAdvice(link.length)}` : 'Making the link…'}
             </p>
             <CopyButton text={link} label="Copy link" className="btn-main w-full" />
+            {link.length > LONG_LINK && (
+              <button type="button" className="btn-line mt-2 w-full" onClick={async () => downloadPage(await inFull())}>Save as one file instead</button>
+            )}
           </>
         )}
       </section>
@@ -118,11 +124,11 @@ export function SharePanel({ note, link, password, onPassword }: Props) {
           </div>
         ) : (
           <>
-            <button type="button" className="btn-line w-full" onClick={shorten} disabled={!link || shortening === 'working'}>
+            <button type="button" className="btn-line w-full" onClick={shorten} disabled={!link || shortening === 'working' || link.length > SHORTEN_LIMIT}>
               {shortening === 'working' ? 'Shortening…' : 'Make a short link'}
             </button>
             <p className="mb-3 mt-2">
-              {password ? 'TinyURL will keep a copy of the locked note, which it cannot read.' : 'TinyURL will keep a copy of the whole link, so it could read this note.'}
+              {link.length > SHORTEN_LIMIT ? 'This link is too long for TinyURL.' : password ? 'TinyURL will keep a copy of the locked note, which it cannot read.' : 'TinyURL will keep a copy of the whole link, so it could read this note.'}
             </p>
             {shortening === 'failed' && <p role="alert" className="mb-3 font-semibold text-marker">TinyURL did not make a link. The note may be too long for it, or it may be down.</p>}
           </>
@@ -143,7 +149,7 @@ export function SharePanel({ note, link, password, onPassword }: Props) {
 
       <section aria-labelledby="save">
         <h2 id="save" className="mb-2 font-semibold">Or save it as</h2>
-        {empty ? <p>Add some text first.</p> : <Downloads note={note} className="btn-line" />}
+        {empty ? <p>Add some text first.</p> : <Downloads note={note} inFull={inFull} className="btn-line" />}
       </section>
     </div>
   );

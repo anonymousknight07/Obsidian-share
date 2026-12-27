@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin } from 'vite';
+import type { Plugin } from 'vite';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 // A second line of defence for shared notes: even if something slipped past the
 // sanitizer, the browser would refuse to run it. Left out in development, where
@@ -39,5 +40,7 @@ export default defineConfig({
   plugins: [react(), addContentPolicy],
   server: { proxy },
   preview: { proxy },
+  // Other sessions keep their copies of the project in .claude.
+  test: { exclude: [...configDefaults.exclude, '.claude/**'] },
   build: { rollupOptions: { input: { site: page('./index.html'), app: page('./app/index.html') } } },
 });

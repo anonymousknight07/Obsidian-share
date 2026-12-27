@@ -1,10 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { stripComments } from '../lib/comments';
+import { isImage } from '../lib/embeds';
+import { unpackImages } from '../lib/images';
 import { encodeNote, type Note } from '../lib/link';
 import { renderNote } from '../lib/markdown';
 import { Mark } from './Mark';
 import { NoteView } from './NoteView';
+import { PictureList } from './PictureList';
 import { SharePanel } from './SharePanel';
+import { usePictures } from './usePictures';
 
 /** Builds the link for a note, or returns '' while it is out of date or cannot be made yet. */
 function useLink(note: Note, password: string | null): string {
@@ -31,23 +35,56 @@ function useLink(note: Note, password: string | null): string {
 
 const list = (names: string[]) => (names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more`] : names).join(', ');
 
-export function Writer({ initial, onRestart }: { initial: Note; onRestart: () => void }) {
-  const [note, setNote] = useState(initial);
+interface Props {
+  initial: Note;
+  /** Files dropped together with the note. */
+  images?: File[];
+  onRestart: () => void;
+}
+
+export function Writer({ initial, images, onRestart }: Props) {
+  const [start] = useState(() => unpackImages(initial.text));
+  const [note, setNote] = useState<Note>({ name: initial.name, text: start.text });
   const [editing, setEditing] = useState(!initial.text);
   /** null: open link. '': locked, but no password typed yet. */
   const [password, setPassword] = useState<string | null>(null);
 
-  const { shared, removed } = useMemo(() => {
-    const { text, removed } = stripComments(note.text);
-    return { shared: { name: note.name, text }, removed };
-  }, [note]);
-  const missing = useMemo(() => renderNote(shared.text).missing, [shared]);
+  const { text, removed } = useMemo(() => stripComments(note.text), [note.text]);
+  const pictures = usePictures(text, start.images);
+  const shared = useMemo(() => ({ name: note.name, text: pictures.shared }), [note.name, pictures.shared]);
+  // Images have a list of their own.
+  const missing = useMemo(() => renderNote(shared.text).missing.filter((name) => !isImage(name)), [shared]);
   const link = useLink(shared, password);
 
+  const addFiles = (files: File[], wholeFolder: boolean) => {
+    const extra = pictures.addFiles(files, wholeFolder);
+    if (extra) setNote((now) => ({ ...now, text: now.text.trimEnd() + extra }));
+  };
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    if (start.images.size) void pictures.addCarried();
+    if (images?.length) addFiles(images, false);
+    // Runs once, with what the note came with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const onDrop = (event: DragEvent) => {
+    if (!event.dataTransfer.files.length) return;
+    event.preventDefault();
+    addFiles([...event.dataTransfer.files], false);
+  };
+
   return (
-    <div className="lg:grid lg:min-h-screen lg:grid-cols-[minmax(0,1fr)_26rem]">
+    <div
+      className="lg:grid lg:min-h-screen lg:grid-cols-[minmax(0,1fr)_26rem]"
+      onDragOver={(event) => event.dataTransfer.types.includes('Files') && event.preventDefault()}
+      onDrop={onDrop}
+    >
       <aside className="on-violet no-print bg-violet text-white lg:order-2">
-        <SharePanel note={shared} link={link} password={password} onPassword={setPassword} />
+        <SharePanel note={shared} inFull={() => pictures.inFull(note)} link={link} password={password} onPassword={setPassword} />
       </aside>
 
       <div className="flex flex-col px-3 pb-8 sm:px-8">
@@ -75,6 +112,8 @@ export function Writer({ initial, onRestart }: { initial: Note; onRestart: () =>
               {removed > 0 && <p>{removed === 1 ? 'One hidden comment was' : `${removed} hidden comments were`} left out of the link.</p>}
             </div>
           )}
+
+          <PictureList rows={pictures.rows} busy={pictures.busy} problem={pictures.problem} onFiles={addFiles} onChoose={pictures.choose} />
 
           {editing ? (
             <textarea

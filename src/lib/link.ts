@@ -186,7 +186,8 @@ export function makePassword(): string {
 }
 
 const DISCORD_LIMIT = 2_000;
-const LONG_LINK = 8_000;
+/** Past this, some apps cut a link short. */
+export const LONG_LINK = 8_000;
 
 /** What to tell someone about a link's length, or '' when any app will take it. */
 export function lengthAdvice(length: number): string {

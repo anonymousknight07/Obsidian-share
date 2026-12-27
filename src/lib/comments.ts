@@ -1,8 +1,6 @@
-/** Fenced blocks and `inline code`, where Obsidian's own marks mean nothing. */
-const CODE = /^([ \t>]*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:\n[ \t>]*\2[^\n]*|(?![\s\S]))|`[^`\n]+`/gm;
+/** Fenced blocks and `inline code`, where Obsidian's own marks mean nothing. Uses two groups. */
+export const CODE = /^([ \t>]*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:\n[ \t>]*\2[^\n]*|(?![\s\S]))|`[^`\n]+`/gm;
 const CODE_OR_COMMENT = new RegExp(`${CODE.source}|%%[\\s\\S]*?%%`, 'gm');
-
-export const withoutCode = (text: string) => text.replace(CODE, '');
 
 /**
  * Takes out Obsidian's %%hidden comments%%, which readers never see in Obsidian either.

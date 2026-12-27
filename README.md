@@ -16,8 +16,10 @@ PBKDF2-SHA-256). The password is not in the link.
 
 ## Using it
 
-1. Open the app and drop in a `.md`, `.markdown` or `.txt` file, paste text, or write a note.
-2. Check the preview. The app lists embedded files that cannot travel with the link.
+1. Open the app and drop in a `.md`, `.markdown` or `.txt` file, with its images if it has any. You can also paste text
+   or write a note.
+2. Check the preview. The app lists the images the note shows, finds them in a folder you pick, and lets you choose a
+   size for each one or leave it out.
 3. Add a password if the note is private, then copy the link.
 
 The reader can save the note as a PDF, a web page or Markdown, or edit a copy.
@@ -33,9 +35,13 @@ See its [README](plugin/README.md) to install it by hand.
 ## Good to know
 
 - **A link cannot be taken back.** Anyone who has it keeps the note. An edit needs a new link.
-- **Images in your vault are not included.** Images on the web still show.
+- **Images make links much longer.** The browser shrinks them first: a screenshot takes about 4,000 to 8,000 characters
+  and a photo often 10,000 or more. For many or large images, save the note as a web page, which is one file with
+  everything in it.
+- **Embedded notes and other files stay in your vault.** Images on the web still show.
 - **Long notes make long links**, and some apps cut those short. The app shows the length.
-- **Short links go through TinyURL**, which stores the full link. It can read the note unless you set a password.
+- **Short links go through TinyURL**, which stores the full link. It can read the note unless you set a password, and it
+  does not take links longer than about 15,000 characters.
 - Maths and Mermaid diagrams show as their source.
 - Links made with the first version (`/?content=...`) still open. Their passwords gave no real protection, so share
   those notes again if they are private.
@@ -66,10 +72,12 @@ index.html, src/site/     The website
 app/index.html, src/app/  The app's screens
 src/App.tsx               Decides which screen to show
 src/lib/link.ts           Packs notes into links, locks and opens them
+src/lib/images.ts         Puts images in the note's link, and takes them out again
+src/lib/shrink.ts         Makes images smaller in the browser
 src/lib/markdown.ts       Renders Obsidian Markdown and makes it safe to show
 src/lib/download.ts       PDF, web page and Markdown
 src/styles/               Colours, type and how a note looks
-plugin/                   The Obsidian plugin, which uses src/lib/link.ts too
+plugin/                   The Obsidian plugin, which uses src/lib/ too
 ```
 
 Built with React, TypeScript, Vite and Tailwind CSS. The build is plain files that any static host can serve. Short

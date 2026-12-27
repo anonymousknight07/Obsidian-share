@@ -1,4 +1,5 @@
 import { MarkdownView, Notice, Plugin, PluginSettingTab, Setting, TFile, type App } from 'obsidian';
+import { allSizes, openPicture, type Sizes } from '../src/lib/shrink';
 import { DEFAULT_SITE, describe, makeShareLink, readSite } from './share';
 
 function canCompress(): boolean {
@@ -51,13 +52,25 @@ export default class ShareAsLinkPlugin extends Plugin {
         new Notice('This note is empty, so there is nothing to share.');
         return;
       }
-      const shared = await makeShareLink({ name: file.basename, text }, this.site);
+      const shared = await makeShareLink({ name: file.basename, text }, this.site, (path) => this.findImage(path, file));
       // A note can be open in its own window, and only the window in use may write to the clipboard.
       await activeWindow.navigator.clipboard.writeText(shared.link);
       new Notice(describe(shared), 6000);
     } catch (error) {
       console.error('Share as Link:', error);
       new Notice('The share link could not be copied. Try again with the note in front.');
+    }
+  }
+
+  /** Finds an image the way Obsidian does, and makes smaller copies of it. The file itself is only read. */
+  private async findImage(path: string, note: TFile): Promise<Sizes | null> {
+    const file = this.app.metadataCache.getFirstLinkpathDest(path, note.path);
+    if (!file) return null;
+    try {
+      return await allSizes(await openPicture(new Blob([await this.app.vault.readBinary(file)]), file.name));
+    } catch (error) {
+      console.error(`Share as Link: ${file.path} could not be opened`, error);
+      return null;
     }
   }
 

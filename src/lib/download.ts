@@ -1,4 +1,5 @@
 import noteCss from '../styles/note.css?inline';
+import { inlineImages } from './images';
 import type { Note } from './link';
 import { renderNote } from './markdown';
 
@@ -27,7 +28,7 @@ function save(blob: Blob, name: string) {
 }
 
 export function downloadMarkdown(note: Note) {
-  save(new Blob([note.text], { type: 'text/markdown' }), `${fileName(note)}.md`);
+  save(new Blob([inlineImages(note.text)], { type: 'text/markdown' }), `${fileName(note)}.md`);
 }
 
 export function noteAsPage(note: Note): string {
@@ -40,7 +41,7 @@ export function noteAsPage(note: Note): string {
 <style>
 :root { color-scheme: light dark; }
 body { max-width: 44rem; margin: 3rem auto; padding: 0 1.25rem; font-family: system-ui, sans-serif; }
-@media screen and (prefers-color-scheme: dark) { body { background: #1e1036; } }
+@media screen and (prefers-color-scheme: dark) { html { background: #1e1036; } }
 @media print { body { max-width: none; margin: 0; padding: 0; background: none; } }
 ${noteCss}
 </style>

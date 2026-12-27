@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { packImages, unpackImages } from './images';
 import { BrokenLinkError, WrongPasswordError, encodeNote, makePassword, openLink, readLink } from './link';
 
 const note = { name: 'Reading list', text: '# Été\n\n~~old~~ → 新しい 🎉\n' };
@@ -90,4 +91,13 @@ describe('readLink', () => {
 
 it('makes passwords that are easy to read out', () => {
   expect(makePassword()).toMatch(/^[a-km-np-z2-9]{4}-[a-km-np-z2-9]{4}-[a-km-np-z2-9]{4}$/);
+});
+
+it('carries images, with or without a password', async () => {
+  const images = new Map([['plan.png', 'data:image/webp;base64,UklGRg==']]);
+  const packed = { name: 'Plan', text: packImages('![[plan.png]]', images) };
+  for (const password of [undefined, 'a long password']) {
+    const { text } = await open(await encodeNote(packed, password), password);
+    expect(unpackImages(text)).toEqual({ text: '![[plan.png]]', images });
+  }
 });

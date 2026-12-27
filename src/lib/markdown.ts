@@ -3,6 +3,8 @@ import hljs from 'highlight.js/lib/common';
 import { Marked, type TokenizerAndRendererExtension, type Tokens } from 'marked';
 import markedFootnote from 'marked-footnote';
 import { stripComments } from './comments';
+import { cleanPath, isWebAddress, keyOf, nameOf } from './embeds';
+import { unpackImages, type ImageData } from './images';
 
 export interface RenderedNote {
   /** Sanitized, safe to put in the page. */
@@ -25,8 +27,19 @@ export const slugify = (heading: string) =>
 // Filled in while a note renders, and reset at the start of each render.
 let missing = new Set<string>();
 let usedSlugs = new Map<string, number>();
+let images: ImageData = new Map();
 
-function missingFile(name: string): string {
+/** `text` is already escaped. Obsidian writes image sizes as ![caption|300](address). */
+function imageTag(src: string, text: string, title = ''): string {
+  const [, alt = text, width] = /^(.*?)(?:\|(\d+)(?:x\d+)?)?$/.exec(text) ?? [];
+  return `<img src="${escapeHtml(src)}" alt="${alt}"${title && ` title="${title}"`}${width ? ` width="${width}"` : ''} loading="lazy">`;
+}
+
+/** An image that came with the note, or a line saying that the file did not. */
+function embeddedFile(path: string, text: string): string {
+  const image = images.get(keyOf(path));
+  if (image) return imageTag(image, text);
+  const name = nameOf(cleanPath(path));
   missing.add(name);
   return `<span class="missing">${escapeHtml(name)} is not part of this link</span>`;
 }
@@ -44,7 +57,10 @@ const wikilink: TokenizerAndRendererExtension = {
   },
   renderer(token) {
     const { embed, target, label } = token as LinkToken;
-    if (embed) return missingFile(target);
+    if (embed) {
+      const name = nameOf(target);
+      return embeddedFile(target, escapeHtml(/^\d+(x\d+)?$/.test(label ?? '') ? `${name}|${label}` : label ?? name));
+    }
     if (target.startsWith('#')) {
       const heading = target.slice(1);
       return `<a href="#h-${slugify(heading)}">${escapeHtml(label ?? heading)}</a>`;
@@ -107,12 +123,7 @@ const marked = new Marked(
         return `<pre><code>${body}</code></pre>\n`;
       },
       image(href, title, text) {
-        if (!/^(https?:|data:image\/)/i.test(href)) {
-          return missingFile(decodeURIComponentSafe(href.split('/').pop() || href));
-        }
-        // Obsidian writes image sizes as ![caption|300](address).
-        const [, alt = text, width] = /^(.*?)(?:\|(\d+)(?:x\d+)?)?$/.exec(text) ?? [];
-        return `<img src="${escapeHtml(href)}" alt="${alt}"${title ? ` title="${title}"` : ''}${width ? ` width="${width}"` : ''} loading="lazy">`;
+        return isWebAddress(href) ? imageTag(href, text, title ?? '') : embeddedFile(href, text);
       },
       blockquote(quote) {
         const match = /^\s*<p>\[!([\w-]+)\]([+-]?)[ \t]*(.*?)(?:<br>|(<\/p>))/.exec(quote);
@@ -131,14 +142,6 @@ const marked = new Marked(
   markedFootnote(),
   { extensions: [wikilink, highlight, tag] },
 );
-
-function decodeURIComponentSafe(text: string): string {
-  try {
-    return decodeURIComponent(text);
-  } catch {
-    return text;
-  }
-}
 
 /** Splits off the "Properties" block at the top of a note. Reads the simple YAML that Obsidian writes. */
 export function splitProperties(text: string): { properties: [string, string[]][]; body: string } {
@@ -197,7 +200,9 @@ purifier.addHook('afterSanitizeAttributes', (node) => {
 export function renderNote(source: string): RenderedNote {
   missing = new Set();
   usedSlugs = new Map();
-  const text = stripComments(source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')).text;
+  const carried = unpackImages(source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'));
+  images = carried.images;
+  const { text } = stripComments(carried.text);
   const { properties, body } = splitProperties(text);
   const html = renderProperties(properties) + (marked.parse(body) as string);
   return {
